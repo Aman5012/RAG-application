@@ -24,6 +24,8 @@ dist-ssr
 *.sw?
 # Sensitive data
 .env
+.env.*
+*.pem
 
 # Large folders
 node_modules/

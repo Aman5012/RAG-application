@@ -6,6 +6,8 @@ function App(){
 
   const[question,setQuestion]=useState("")
   const[loading,setLoading]=useState(false)
+  const[isUploading, setIsUploading] = useState(false)
+  const[toast, setToast] = useState(null)
   const[messages,setMessages]=useState([])
   const[file,setFile]=useState(null)
   const messagesEndRef = useRef(null);
@@ -30,18 +32,25 @@ useEffect(() => {
 
  //for uploading the file and sending it to user
   async function uploadDocument(){
-    if(!file)
-      alert("Please select a file");
-    setLoading(true);
-   const filedata=new FormData();
-    filedata.append("file",file)    // formData is a class use to store complex data like file images and so in formData syntax is formData.append(name,value)
+    if(!file) return alert("Please select a file");
+    setIsUploading(true);
+    const filedata = new FormData();
+    filedata.append("file",file);
 
-    await fetch(`${API_URL}/upload`,{
-      method:"POST",
-      body:filedata,
-    })
-    setLoading(false);
-    alert("Document Uploaded Successfully")
+    try {
+        await fetch(`${API_URL}/upload`,{
+            method: "POST",
+            body: filedata,
+        });
+        setToast("File uploaded successfully!");
+        setTimeout(() => setToast(null), 3000);
+        setMessages([]); // Clear chat history for the new file
+    } catch (error) {
+        setToast("Error processing file.");
+        setTimeout(() => setToast(null), 3000);
+    } finally {
+        setIsUploading(false);
+    }
   }
 
   //asking the question
@@ -78,8 +87,15 @@ return (
       }
     `}</style>
     
-    <div className="min-h-screen bg-zinc-950 flex items-center justify-center p-4 relative overflow-hidden">
+    <div className="h-screen w-full bg-zinc-950 flex items-center justify-center p-2 sm:p-4 relative overflow-hidden">
       
+      {/* Toast Notification */}
+      {toast && (
+        <div className="absolute top-8 right-8 bg-emerald-500/90 backdrop-blur text-white px-6 py-3 rounded-xl shadow-lg shadow-emerald-500/20 z-50 animate-pulse font-semibold">
+          ✨ {toast}
+        </div>
+      )}
+
       {/* Animated Background Elements */}
       <div className="absolute inset-0 overflow-hidden pointer-events-none">
         <div className="absolute top-1/4 -left-20 w-96 h-96 bg-purple-500/20 rounded-full blur-3xl animate-pulse"></div>
@@ -103,16 +119,24 @@ return (
         ))}
       </div>
 
-      {/* Main Container - CHANGED: Made wider and taller */}
-      <div className="flex flex-col w-full h-screen">
+      {/* Main Container */}
+      <div className="flex flex-col w-full max-w-6xl h-full relative bg-zinc-950 shadow-2xl rounded-2xl border border-zinc-800 overflow-hidden">
         
+        {/* Upload Overlay */}
+        {isUploading && (
+          <div className="absolute inset-0 z-50 bg-black/80 backdrop-blur-sm flex flex-col items-center justify-center">
+            <div className="w-16 h-16 border-4 border-emerald-500 border-t-transparent rounded-full animate-spin mb-4"></div>
+            <h3 className="text-2xl text-white font-bold mb-2">Analyzing Media...</h3>
+          </div>
+        )}
+
         {/* Header */}
         <div className="border-b border-zinc-800 px-8 py-4">
   <h1 className="text-2xl font-semibold text-gray-100">
     RAG Intelligence
   </h1>
   <p className="text-sm text-gray-400">
-    Upload documents and chat with AI
+    Upload documents, audio, or video and chat with AI
   </p>
 </div>
 
@@ -123,8 +147,9 @@ return (
               <input
                 ref={fileInputRef}
                 type="file"
-                accept=".pdf,.txt"
+                accept=".pdf,.txt,audio/*,video/*"
                 onChange={(e) => setFile(e.target.files[0])}
+                disabled={isUploading}
                 className="w-full text-sm text-gray-300 file:mr-4 file:py-3 file:px-6 file:rounded-xl file:border-0 file:bg-gradient-to-r file:from-purple-500 file:to-pink-500 file:text-white file:font-semibold file:cursor-pointer hover:file:from-purple-600 hover:file:to-pink-600 file:transition-all cursor-pointer bg-white/5 rounded-xl p-3 border border-white/10"
               />
               {file && (
@@ -135,16 +160,16 @@ return (
             </div>
             <button
               onClick={uploadDocument}
-              disabled={loading || !file}
+              disabled={isUploading || !file}
               className="px-8 py-3 bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 disabled:from-gray-600 disabled:to-gray-700 text-white font-semibold rounded-xl transition-all shadow-lg hover:shadow-emerald-500/50 disabled:cursor-not-allowed disabled:opacity-50"
             >
-              {loading ? "⏳" : "Upload"}
+              {isUploading ? "Processing..." : "Upload"}
             </button>
           </div>
         </div>
 
         {/* { Chat Container} */}
-<div className="flex-1 flex flex-col bg-zinc-900">
+        <div className="flex-1 flex flex-col bg-zinc-900 min-h-0 overflow-hidden">
           
           {/* Messages Area - CHANGED: flex-1 to grow */}
           <div className="flex-1 overflow-y-auto p-6 space-y-4">
