@@ -15,3 +15,5 @@ python-dotenv
 groq
 moviepy
 opencv-python
+python-multipart
+
